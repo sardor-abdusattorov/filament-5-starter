@@ -8,14 +8,15 @@ use Illuminate\Console\Command;
 
 final class ProjectUpdate extends Command
 {
-
     protected $signature = 'project:update';
 
     protected $description = 'Project Update';
 
     public function handle(): void
     {
-        $this->call('migrate');
+        $this->call('migrate', [
+            '--force' => true,
+        ]);
         $this->call('shield:generate', [
             '--all' => true,
             '--panel' => 'admin',

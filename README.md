@@ -1,58 +1,112 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Filament 5 Starter
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+The admin panel I start new sites from. Laravel 13 and Filament 5 with users, roles, site texts, settings and an activity log already in place, in English, Russian and Uzbek.
 
-## About Laravel
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sardor-abdusattorov/filament-5-starter/main/.github/images/activity-log-dark.png">
+  <img src="https://raw.githubusercontent.com/sardor-abdusattorov/filament-5-starter/main/.github/images/activity-log-light.png" alt="Activity log page with statistics and charts">
+</picture>
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## What is inside
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Users and roles.** Permissions for every page and resource through [Filament Shield](https://github.com/bezhanSalleh/filament-shield), a profile page with avatar, password and browser sessions.
+- **Activity log.** Its own page with five widgets, ready-made tabs, filters and a before/after view of every change.
+- **Site translations.** Texts for the public site, edited in three languages side by side.
+- **Site settings.** Phone numbers, links and other single values, plus a page for SEO and analytics counters.
+- **Form fields.** `ImageUpload`, `DocumentUpload`, `MediaUpload` and `TextEditor` with the same limits everywhere.
+- **Three languages** in the panel, light and dark theme.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Requirements
 
-## Learning Laravel
+- PHP 8.3 or newer, Composer
+- Node.js 20.19+ or 22.12+
+- MySQL or MariaDB. For a quick try SQLite is enough
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Installation
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/sardor-abdusattorov/filament-5-starter.git my-site
+cd my-site
+composer install
+npm ci
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Set the database and the first administrator in `.env`:
 
-## Contributing
+```dotenv
+APP_URL=http://localhost:8000
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+DB_DATABASE=my_site
+DB_USERNAME=root
+DB_PASSWORD=
 
-## Code of Conduct
+ADMIN_EMAIL=you@example.com
+ADMIN_PASSWORD=
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+If `ADMIN_PASSWORD` is empty, a random password is created and printed in the console. For SQLite set `DB_CONNECTION=sqlite` and delete the other `DB_` lines.
 
-## Security Vulnerabilities
+```bash
+npm run build
+php artisan storage:link
+php artisan project:init
+php artisan serve
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+The panel opens at http://localhost:8000/admin. While developing, `composer run dev` starts the server, the queue and Vite together.
 
-## License
+> [!WARNING]
+> `project:init` drops every table in the database. Run it on a new project only.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `php artisan project:init` | Recreates the tables, generates permissions and creates the administrator. Does not touch the tables when `APP_ENV=production`. |
+| `php artisan project:update` | Runs new migrations and adds permissions for new resources. In production it only migrates. |
+| `php artisan project:cache` | Clears and rebuilds all caches. |
+| `php artisan test` | Runs the tests on an in-memory SQLite database. |
+
+## Texts and settings on the site
+
+Everything editors change in the panel is available through helpers. Values are cached, and the cache is cleared when a record is saved.
+
+```blade
+{{ translator('header', 'menu_about') }}
+{{ site_setting('phone') }}
+```
+
+`translator()` takes the category and the key, returns the text in the current language and falls back to the key when there is no such text.
+
+## Form fields
+
+```php
+use App\Filament\Support\ImageUpload;
+use App\Filament\Support\TextEditor;
+
+ImageUpload::make('news'),            // stored in uploads/news/2026/12
+TextEditor::make('content'),
+```
+
+## Activity log
+
+The log is built on [mradder/filament-logger](https://github.com/MrAdder/filament-logger). It records changes made in the panel, sign-ins, failed sign-ins and sent notifications. The page is in `app/Filament/Resources/Activities`, the texts are in `lang/vendor/filament-logger`.
+
+To log a model that is changed outside the panel, add it to `config/filament-logger.php`:
+
+```php
+'models' => [
+    'register' => [
+        App\Models\Order::class,
+    ],
+],
+```
+
+Access is controlled by the `ViewAny:Activity` and `View:Activity` permissions.
+
+## Adding a language
+
+1. Copy `lang/en` and the `en` folders inside `lang/vendor`, then translate the copies.
+2. Add the language to `configureLanguageSwitch()` and `configureTranslatableTabs()` in `app/Providers/AppServiceProvider.php`.
