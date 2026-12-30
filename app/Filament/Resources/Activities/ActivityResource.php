@@ -6,20 +6,21 @@ use App\Filament\Resources\Activities\Pages\ListActivities;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use MrAdder\FilamentLogger\Resources\ActivityResource as BaseResource;
 use MrAdder\FilamentLogger\Resources\ActivityResource\Support\ActivityResourceTableOptions;
+use MrAdder\FilamentLogger\Support\ActivityChangesFormatter;
 use MrAdder\FilamentLogger\Support\ActivityDatePreset;
 use MrAdder\FilamentLogger\Support\ActivityDisplay;
+use Spatie\Activitylog\Models\Activity;
 
 class ActivityResource extends BaseResource
 {
@@ -28,22 +29,6 @@ class ActivityResource extends BaseResource
     public static function getNavigationBadge(): ?string
     {
         return (string) static::getModel()::query()->count();
-    }
-
-    /**
-     * The package builds its links with the query names of older Filament versions.
-     *
-     * @param  array<mixed>  $parameters
-     */
-    public static function getUrl(?string $name = null, array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false, ?string $configuration = null): string
-    {
-        foreach (['activeTab' => 'tab', 'tableFilters' => 'filters'] as $old => $current) {
-            if (array_key_exists($old, $parameters)) {
-                $parameters[$current] = Arr::pull($parameters, $old);
-            }
-        }
-
-        return parent::getUrl($name, $parameters, $isAbsolute, $panel, $tenant, $shouldGuessMissingParameters, $configuration);
     }
 
     /**
@@ -97,6 +82,8 @@ class ActivityResource extends BaseResource
     }
 
     /**
+     * Filament strips ">" from form paths, so a filter named "properties->old" never receives its value.
+     *
      * @return array<int, SelectFilter|Filter>
      */
     protected static function defaultTableFilters(): array
@@ -109,8 +96,8 @@ class ActivityResource extends BaseResource
                 'subject_type' => $filter->options(fn (): array => collect(ActivityResourceTableOptions::subjectTypes())
                     ->mapWithKeys(fn (string $label, string $class): array => [$class => static::subjectLabel($class)])
                     ->all()),
-                'properties->old' => static::valueFilter('old', 'old'),
-                'properties->attributes' => static::valueFilter('new', 'attributes'),
+                'properties->old' => $filter->name('old'),
+                'properties->attributes' => $filter->name('new'),
                 'created_at' => static::dateFilter(),
                 default => $filter,
             })
@@ -147,6 +134,40 @@ class ActivityResource extends BaseResource
                 ->label(static::resourceLabel('logged_at'))
                 ->dateTime(static::defaultDateTimeFormat()),
         ];
+    }
+
+    /**
+     * @return array<int, ViewEntry>
+     */
+    protected static function getChangeEntries(): array
+    {
+        return array_map(
+            fn (ViewEntry $entry): ViewEntry => $entry->state(fn (Activity $record): array => static::formatChanges($record)),
+            parent::getChangeEntries(),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected static function formatChanges(Activity $record): array
+    {
+        $changes = ActivityChangesFormatter::for($record);
+
+        $changes['metadata'] = array_map(
+            function (array $item): array {
+                if ($item['field'] === 'risk') {
+                    $item['value']['display'] = static::translateState('risk', $item['value']['display']);
+                }
+
+                $item['field'] = static::fieldLabel($item['field']);
+
+                return $item;
+            },
+            $changes['metadata'],
+        );
+
+        return $changes;
     }
 
     protected static function makeBadgeTextEntry(string $name, string $labelKey): TextEntry
@@ -250,25 +271,6 @@ class ActivityResource extends BaseResource
         return $resource
             ? Str::ucfirst($resource::getModelLabel())
             : (string) Str::of(class_basename($class))->headline();
-    }
-
-    protected static function valueFilter(string $field, string $property): Filter
-    {
-        return static::configureFilterFields(
-            Filter::make($field)
-                ->query(fn (Builder $query, array $data): Builder => $query->when(
-                    $data['value'] ?? null,
-                    fn (Builder $query, string $value): Builder => $query->where("properties->{$property}", 'like', "%{$value}%"),
-                ))
-                ->indicateUsing(fn (array $data): ?string => filled($data['value'] ?? null)
-                    ? static::resourceLabel("{$field}_attributes").$data['value']
-                    : null),
-            [
-                TextInput::make('value')
-                    ->label(static::resourceLabel($field))
-                    ->hint(static::resourceLabel('properties_hint')),
-            ],
-        );
     }
 
     protected static function dateFilter(): Filter

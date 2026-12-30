@@ -20,15 +20,26 @@ beforeEach(function (): void {
     Filament::setCurrentPanel('admin');
 });
 
-function activityViewer(): User
+function activityViewer(string ...$permissions): User
 {
     $user = User::factory()->create();
-    $user->givePermissionTo([
-        Permission::findOrCreate('ViewAny:Activity', 'web'),
-        Permission::findOrCreate('View:Activity', 'web'),
-    ]);
+
+    foreach (['ViewAny:Activity', 'View:Activity', ...$permissions] as $permission) {
+        $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+    }
 
     return $user->refresh();
+}
+
+function logSettingChange(array $old, array $new): Activity
+{
+    $setting = SiteSettings::query()->firstOrCreate(['name' => 'phone'], ['value' => '100', 'is_published' => true]);
+
+    return activity('Resource')
+        ->performedOn($setting)
+        ->event('Updated')
+        ->withProperties(['old' => $old, 'attributes' => $new, 'risk' => 'low'])
+        ->log('Updated');
 }
 
 it('shows the activity log with its widgets', function (): void {
@@ -81,24 +92,40 @@ it('links to a tab and a period Filament understands', function (): void {
 });
 
 it('filters by the old and the new value', function (): void {
-    $this->actingAs(activityViewer());
+    $this->actingAs(activityViewer('ViewSensitiveData:Activity'));
 
-    $setting = SiteSettings::query()->create(['name' => 'phone', 'value' => '100', 'is_published' => true]);
-    $log = fn (string $old, string $new): Activity => activity('Resource')
-        ->performedOn($setting)
-        ->event('Updated')
-        ->withProperties(['old' => ['value' => $old], 'attributes' => ['value' => $new]])
-        ->log('Updated');
-
-    $first = $log('100', '200');
-    $second = $log('200', '300');
+    $first = logSettingChange(['value' => '100'], ['value' => '200']);
+    $second = logSettingChange(['value' => '200'], ['value' => '300']);
 
     Livewire::test(ListActivities::class)
-        ->filterTable('old', ['value' => '100'])
+        ->assertSeeHtml('wire:model.live="tableFilters.old.old"')
+        ->set('tableFilters.old.old', '100')
         ->assertCanSeeTableRecords([$first])
         ->assertCanNotSeeTableRecords([$second])
         ->resetTableFilters()
-        ->filterTable('new', ['value' => '300'])
+        ->assertSeeHtml('wire:model.live="tableFilters.new.new"')
+        ->set('tableFilters.new.new', '300')
         ->assertCanSeeTableRecords([$second])
         ->assertCanNotSeeTableRecords([$first]);
 });
+
+it('hides the search by values without the permission', function (): void {
+    $this->actingAs(activityViewer());
+
+    Livewire::test(ListActivities::class)
+        ->assertTableFilterHidden('old')
+        ->assertTableFilterHidden('new');
+});
+
+it('shows what changed in the language of the viewer', function (string $locale, array $texts): void {
+    $record = logSettingChange(['is_published' => false], ['is_published' => true]);
+
+    $this->actingAs(activityViewer())
+        ->withSession(['locale' => $locale])
+        ->get(ActivityResource::getUrl('view', ['record' => $record]))
+        ->assertOk()
+        ->assertSeeInOrder($texts);
+})->with([
+    'ru' => ['ru', ['Поле', 'Было', 'Стало', 'Показывать на сайте', 'Риск', 'Низкий']],
+    'uz' => ['uz', ['Maydon', 'Eski', 'Yangi', "Saytda ko'rsatish", 'Xavf', 'Past']],
+]);

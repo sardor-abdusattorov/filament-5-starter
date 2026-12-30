@@ -72,4 +72,9 @@ class ActivityPolicy
         return $authUser->can('Reorder:Activity');
     }
 
+    public function viewSensitiveData(AuthUser $authUser): bool
+    {
+        return $authUser->can('ViewSensitiveData:Activity');
+    }
+
 }

@@ -192,7 +192,11 @@ return [
     'property.identifiers' => 'Данные входа',
     'property.risk_reasons' => 'Причины риска',
     'property.used_recovery_code' => 'Использован резервный код',
+    'property.is_published' => 'Показывать на сайте',
+    'property.category' => 'Категория',
+    'property.avatar_url' => 'Аватар',
+    'property.guard_name' => 'Guard',
     'diff.size' => ':lines стр. · :chars симв.',
-    'diff.field' => 'Поле',
-    'diff.empty' => 'Для этого события изменения полей не записаны.',
+    'diff.identical' => 'Поля без изменений: :count',
+    'diff.omitted' => 'Полей не показано: :count',
 ];

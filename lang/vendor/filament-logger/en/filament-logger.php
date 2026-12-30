@@ -200,7 +200,11 @@ return [
     'property.identifiers' => 'Sign-in data',
     'property.risk_reasons' => 'Risk reasons',
     'property.used_recovery_code' => 'Recovery code used',
+    'property.is_published' => 'Show on site',
+    'property.category' => 'Category',
+    'property.avatar_url' => 'Avatar',
+    'property.guard_name' => 'Guard',
     'diff.size' => ':lines L · :chars C',
-    'diff.field' => 'Field',
-    'diff.empty' => 'No recorded field changes for this activity.',
+    'diff.identical' => 'Same value on both sides: :count',
+    'diff.omitted' => 'Fields not shown: :count',
 ];

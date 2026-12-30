@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use App\Filament\Resources\Activities\ActivityResource;
 use BezhanSalleh\FilamentShield\Resources\Roles\RoleResource;
 use Filament\Pages\Dashboard;
 use Filament\Widgets\AccountWidget;
@@ -153,6 +154,7 @@ return [
             'forceDeleteAny',
             'restoreAny',
             'reorder',
+            'viewSensitiveData',
         ],
     ],
 
@@ -186,6 +188,9 @@ return [
     'resources' => [
         'subject' => 'model',
         'manage' => [
+            ActivityResource::class => [
+                'viewSensitiveData',
+            ],
             RoleResource::class => [
                 'viewAny',
                 'view',

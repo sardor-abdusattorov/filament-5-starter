@@ -192,7 +192,11 @@ return [
     'property.identifiers' => 'Kirish ma\'lumotlari',
     'property.risk_reasons' => 'Xavf sabablari',
     'property.used_recovery_code' => 'Zaxira kod ishlatildi',
+    'property.is_published' => 'Saytda ko\'rsatish',
+    'property.category' => 'Kategoriya',
+    'property.avatar_url' => 'Avatar',
+    'property.guard_name' => 'Guard',
     'diff.size' => ':lines qator · :chars belgi',
-    'diff.field' => 'Maydon',
-    'diff.empty' => 'Bu voqea uchun maydon o‘zgarishlari yozilmagan.',
+    'diff.identical' => 'O\'zgarmagan maydonlar: :count',
+    'diff.omitted' => 'Ko\'rsatilmagan maydonlar: :count',
 ];

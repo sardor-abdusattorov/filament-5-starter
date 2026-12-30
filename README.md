@@ -104,9 +104,13 @@ To log a model that is changed outside the panel, add it to `config/filament-log
 ],
 ```
 
-Access is controlled by the `ViewAny:Activity` and `View:Activity` permissions.
+Access is controlled by the `ViewAny:Activity` and `View:Activity` permissions. `ViewSensitiveData:Activity` adds search by the old and new values.
+
+## Your logo
+
+The logo and the icons are placeholders. Replace `public/images/logo.svg`, which is shown in both the light and the dark theme, and the files in `public/images/favicon`. The picture on the sign-in page is `public/images/background.jpg`.
 
 ## Adding a language
 
-1. Copy `lang/en` and the `en` folders inside `lang/vendor`, then translate the copies.
+1. Copy `lang/en`, the `en` folders inside `lang/vendor` and `lang/ru.json`, then translate the copies.
 2. Add the language to `configureLanguageSwitch()` and `configureTranslatableTabs()` in `app/Providers/AppServiceProvider.php`.
