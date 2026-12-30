@@ -75,6 +75,8 @@ return [
         'site_settings_single' => 'Site setting',
         'site_translations_plural' => 'Site translations',
         'site_translations_single' => 'Site translation',
+        'published' => 'Published',
+        'unpublished' => 'Unpublished',
         'status' => 'Status',
         'tab_metrics' => 'Metrics',
         'tab_seo' => 'SEO',

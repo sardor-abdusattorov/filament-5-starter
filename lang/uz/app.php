@@ -75,6 +75,8 @@ return [
         'site_settings_single' => 'Sayt sozlamasi',
         'site_translations_plural' => 'Sayt tarjimalari',
         'site_translations_single' => 'Sayt tarjimasi',
+        'published' => 'Chop etilgan',
+        'unpublished' => 'Chop etilmagan',
         'status' => 'Holat',
         'tab_metrics' => 'Metrikalar',
         'tab_seo' => 'SEO',

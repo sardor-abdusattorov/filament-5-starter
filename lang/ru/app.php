@@ -75,6 +75,8 @@ return [
         'site_settings_single' => 'Настройка сайта',
         'site_translations_plural' => 'Переводы сайта',
         'site_translations_single' => 'Перевод сайта',
+        'published' => 'Опубликовано',
+        'unpublished' => 'Не опубликовано',
         'status' => 'Статус',
         'tab_metrics' => 'Метрики',
         'tab_seo' => 'SEO',

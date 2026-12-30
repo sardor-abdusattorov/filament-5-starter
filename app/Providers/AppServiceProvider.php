@@ -9,6 +9,7 @@ use App\Models\SiteTranslation;
 use App\Observers\SettingsObserver;
 use App\Observers\SiteSettingsObserver;
 use App\Observers\SiteTranslationObserver;
+use App\Policies\ActivityPolicy;
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use BezhanSalleh\LanguageSwitch\Enums\Placement;
 use BezhanSalleh\LanguageSwitch\Enums\PlacementMode;
@@ -20,8 +21,10 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Activitylog\Models\Activity;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -58,12 +61,18 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureObservers();
+        $this->configurePolicies();
         $this->configureDB();
         $this->configureModels();
         $this->configureFilament();
         $this->configureLimit();
         $this->configureLanguageSwitch();
         $this->configureTranslatableTabs();
+    }
+
+    private function configurePolicies(): void
+    {
+        Gate::policy(Activity::class, ActivityPolicy::class);
     }
 
     private function configureObservers(): void
