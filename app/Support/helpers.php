@@ -1,13 +1,10 @@
 <?php
 
-use App\Enums\PageKey;
-use App\Models\ContentBlock;
 use App\Models\Settings;
 use App\Models\SiteSettings;
 use App\Models\SiteTranslation;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
-
 
 if (! function_exists('settings')) {
     function settings(string $key, mixed $default = null): mixed
@@ -81,29 +78,20 @@ if (! function_exists('translator')) {
             return $category;
         }
 
-        $cacheKey = "translator.{$category}.{$key}.{$locale}";
+        $translations = Cache::remember("translator.{$category}.{$key}", 86400, fn (): ?array => SiteTranslation::query()
+            ->where('category', $category)
+            ->where('key', $key)
+            ->where('is_published', true)
+            ->first()
+            ?->getTranslations('value'));
 
-        $value = Cache::remember($cacheKey, 86400, function () use ($category, $key, $locale) {
-            $row = SiteTranslation::query()
-                ->where('category', $category)
-                ->where('key', $key)
-                ->where('is_published', true)
-                ->first();
-
-            if ($row === null) {
-                return null;
-            }
-
-            $translations = $row->getTranslations('value');
-
-            return $translations[$locale]
-                ?? $translations[config('app.fallback_locale')]
-                ?? (reset($translations) ?: null);
-        });
-
-        if ($value === null) {
+        if (blank($translations)) {
             return $key;
         }
+
+        $value = $translations[$locale]
+            ?? $translations[config('app.fallback_locale')]
+            ?? reset($translations);
 
         foreach ($replace as $k => $v) {
             $value = str_replace(':'.$k, (string) $v, (string) $value);
@@ -116,31 +104,15 @@ if (! function_exists('translator')) {
 if (! function_exists('clear_translator_cache')) {
     function clear_translator_cache(?string $category = null, ?string $key = null): void
     {
-        $locales = array_keys(config('laravellocalization.supportedLocales', []));
-        if (empty($locales)) {
-            $locales = [config('app.locale', 'en')];
-        }
-
-        if ($category && $key) {
-            foreach ($locales as $loc) {
-                Cache::forget("translator.{$category}.{$key}.{$loc}");
-            }
+        if ($category !== null && $key !== null) {
+            Cache::forget("translator.{$category}.{$key}");
 
             return;
         }
 
-        $query = SiteTranslation::query();
-
-        if ($category) {
-            $query->where('category', $category);
-        }
-
-        $query->select(['category', 'key'])
-            ->get()
-            ->each(function ($row) use ($locales) {
-                foreach ($locales as $loc) {
-                    Cache::forget("translator.{$row->category}.{$row->key}.{$loc}");
-                }
-            });
+        SiteTranslation::query()
+            ->when($category, fn (Builder $query) => $query->where('category', $category))
+            ->get(['category', 'key'])
+            ->each(fn (SiteTranslation $row) => Cache::forget("translator.{$row->category}.{$row->key}"));
     }
 }
